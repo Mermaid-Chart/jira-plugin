@@ -34,11 +34,19 @@ export function interpretMessage(data) {
   return { type: 'ignore' };
 }
 
-/** The Mermaid Chart page shown in the dialog, signed in through /oauth/frame (same URLs as Connect). */
+/**
+ * The Mermaid Chart page shown in the dialog, signed in through /oauth/frame (same pages as Connect).
+ * `pluginAction=edit` tells the Mermaid Chart editor that the diagram is already on the issue, so its
+ * button reads "Save diagram" rather than "Insert diagram".
+ *
+ * Every redirect here is another serverless round trip before the editor starts loading, so the URL
+ * avoids the two Mermaid Chart would add: `/oauth/frame/` (308 to `/oauth/frame`) and the legacy
+ * `/diagrams/:id/version/vX.Y/edit` path (308 to `/diagrams/:id/edit`, which drops the version).
+ */
 export function buildFrameUrl(baseUrl, accessToken, mode, image) {
   const redirect =
     mode === 'edit'
-      ? `/app/projects/${image.projectID}/diagrams/${image.documentID}/version/v${image.major}.${image.minor}/edit?pluginSource=jira`
+      ? `/app/projects/${image.projectID}/diagrams/${image.documentID}/edit?pluginSource=jira&pluginAction=edit`
       : `/app/plugins/confluence/select?pluginSource=jira`;
-  return `${baseUrl}/oauth/frame/?token=${accessToken}&redirect=${redirect}`;
+  return `${baseUrl}/oauth/frame?token=${encodeURIComponent(accessToken)}&redirect=${encodeURIComponent(redirect)}`;
 }

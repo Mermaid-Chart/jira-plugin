@@ -5,14 +5,38 @@ import { requestJira, view } from '@forge/bridge';
 
 import '../../../public/css/general.css';
 import '../../../public/css/editor.css';
+import './layout.css';
 
 import { buildFrameUrl, interpretMessage, isMermaidOrigin } from './messages.js';
 import { loadThumbnail } from '../shared/thumbnail.js';
 
 const html = htm.bind(h);
 
+const close = () => view.close();
+
+/** Title bar with a close button; Forge Custom UI modals have no close control of their own. */
+function DialogHeader({ title }) {
+  return html`
+    <div class="dialog-header">
+      <span class="dialog-title" title=${title}>${title}</span>
+      <button class="dialog-close" type="button" aria-label="Close" title="Close" onClick=${close}>×</button>
+    </div>
+  `;
+}
+
+function Spinner({ text }) {
+  return html`
+    <div class="dialog-loading" role="status" aria-live="polite">
+      <img src="./spinner.svg" alt="" />
+      ${text && html`<span>${text}</span>`}
+    </div>
+  `;
+}
+
 /** Mermaid Chart select or edit page; a saved diagram closes the modal with it (replaces the Connect select/editor dialogs). */
 function MermaidFrame({ mode, baseUrl, accessToken, image }) {
+  const [loaded, setLoaded] = useState(false);
+
   useEffect(() => {
     const onMessage = (event) => {
       if (!isMermaidOrigin(event.origin, baseUrl)) {
@@ -29,7 +53,23 @@ function MermaidFrame({ mode, baseUrl, accessToken, image }) {
     return () => window.removeEventListener('message', onMessage);
   }, [mode, baseUrl]);
 
-  return html`<iframe src=${buildFrameUrl(baseUrl, accessToken, mode, image)} name="" />`;
+  const title = mode === 'edit' ? `Edit diagram${image?.title ? `: ${image.title}` : ''}` : 'Add diagram';
+
+  return html`
+    <div class="dialog-shell">
+      <${DialogHeader} title=${title} />
+      <div class="dialog-body">
+        ${!loaded && html`<${Spinner} text="Loading Mermaid Chart..." />`}
+        <iframe
+          class="mermaid-frame"
+          src=${buildFrameUrl(baseUrl, accessToken, mode, image)}
+          name=""
+          title="Mermaid Chart"
+          onLoad=${() => setLoaded(true)}
+        />
+      </div>
+    </div>
+  `;
 }
 
 /** Full-size diagram image (replaces the Connect viewer dialog). */
@@ -52,19 +92,16 @@ function DiagramView({ image }) {
     };
   }, [image?.attachmentId]);
 
-  if (src === undefined) {
-    return html`<div id="page-spinner"><img src="./spinner.svg" alt="Loading" /></div>`;
-  }
   return html`
-    <div
-      class="image-container"
-      style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center"
-    >
-      <img
-        src=${src || './no-image-placeholder.png'}
-        alt=${image?.title || ''}
-        style="width: 100%; max-height: 100vh; object-fit: contain;"
-      />
+    <div class="dialog-shell">
+      <${DialogHeader} title=${image?.title || 'Diagram'} />
+      <div class="dialog-body">
+        ${src === undefined
+          ? html`<${Spinner} />`
+          : html`<div class="image-container">
+              <img src=${src || './no-image-placeholder.png'} alt=${image?.title || 'Diagram'} />
+            </div>`}
+      </div>
     </div>
   `;
 }
@@ -72,9 +109,11 @@ function DiagramView({ image }) {
 /** Short message, e.g. "Chart already added." (replaces the Connect alert dialog). */
 function Alert({ message }) {
   return html`
-    <div style="padding: 16px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+    <div class="dialog-small">
       <p>${message}</p>
-      <button class="add-diagram-btn" onClick=${() => view.close()}>Close</button>
+      <div class="dialog-actions">
+        <button class="add-diagram-btn" onClick=${close}>Close</button>
+      </div>
     </div>
   `;
 }
@@ -94,6 +133,5 @@ function Dialog({ modal }) {
 }
 
 view.getContext().then((context) => {
-  document.body.style.margin = '0';
   render(html`<${Dialog} modal=${context?.extension?.modal} />`, document.getElementById('dialog-content'));
 });

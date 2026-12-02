@@ -31,16 +31,25 @@ test('cancel, logout and anything unknown are ignored, as in the Connect version
   }
 });
 
+const redirectOf = (frameUrl) => new URL(frameUrl).searchParams.get('redirect');
+
 test('the select frame opens the Mermaid Chart select page for Jira', () => {
-  assert.equal(
-    buildFrameUrl('https://test.mermaid.ai', 'tok', 'select'),
-    'https://test.mermaid.ai/oauth/frame/?token=tok&redirect=/app/plugins/confluence/select?pluginSource=jira',
-  );
+  const url = buildFrameUrl('https://test.mermaid.ai', 'tok', 'select');
+  // No trailing slash: /oauth/frame/ costs an extra 308 round trip to /oauth/frame.
+  assert.ok(url.startsWith('https://test.mermaid.ai/oauth/frame?token=tok&redirect='));
+  assert.equal(redirectOf(url), '/app/plugins/confluence/select?pluginSource=jira');
 });
 
-test('the edit frame opens the diagram at its saved version', () => {
-  assert.equal(
-    buildFrameUrl('https://test.mermaid.ai', 'tok', 'edit', { projectID: 'p', documentID: 'd', major: '1', minor: '2' }),
-    'https://test.mermaid.ai/oauth/frame/?token=tok&redirect=/app/projects/p/diagrams/d/version/v1.2/edit?pluginSource=jira',
-  );
+test('the edit frame opens the diagram editor directly, marked as an edit', () => {
+  const url = buildFrameUrl('https://test.mermaid.ai', 'tok', 'edit', {
+    projectID: 'p',
+    documentID: 'd',
+    major: '1',
+    minor: '2',
+  });
+  assert.ok(url.startsWith('https://test.mermaid.ai/oauth/frame?token=tok&redirect='));
+  // Not the legacy /version/v1.2/edit path, which Mermaid Chart 308-redirects to /edit (dropping the version).
+  // Encoded, so pluginAction stays part of the redirect instead of becoming an /oauth/frame param.
+  assert.equal(redirectOf(url), '/app/projects/p/diagrams/d/edit?pluginSource=jira&pluginAction=edit');
+  assert.equal(new URL(url).searchParams.get('pluginAction'), null);
 });

@@ -1,5 +1,5 @@
 import { h, render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import htm from 'htm';
 import { invoke, Modal, requestJira, router, view } from '@forge/bridge';
 
@@ -60,6 +60,50 @@ function Thumbnail({ chart }) {
   return html`<img class="tile-image" style="display: block" src=${src} alt=${chart.title || 'Diagram'} />`;
 }
 
+/**
+ * Delete confirmation, drawn inside the panel. A Forge Modal would have to boot a second Custom UI
+ * app (Forge loader, dialog bundle, getContext round trip) before showing any text, and Jira pins
+ * Forge modals to the top of the page.
+ */
+function ConfirmDelete({ chart, onCancel, onConfirm }) {
+  const cancelRef = useRef(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const name = chart.title ? `“${chart.title}”` : 'This diagram';
+  return html`
+    <div class="confirm-backdrop" onClick=${onCancel}>
+      <div
+        class="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-body"
+        onClick=${(e) => e.stopPropagation()}
+      >
+        <h2 id="confirm-title" class="confirm-title">
+          <span class="confirm-icon" aria-hidden="true">!</span>
+          Delete diagram?
+        </h2>
+        <p id="confirm-body" class="confirm-body">
+          ${name} will be removed from this issue. It stays available in Mermaid Chart.
+        </p>
+        <div class="confirm-footer">
+          <button ref=${cancelRef} type="button" class="ads-btn ads-btn-subtle" onClick=${onCancel}>Cancel</button>
+          <button type="button" class="ads-btn ads-btn-danger" onClick=${onConfirm}>Delete</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function App({ issueKey }) {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -67,6 +111,7 @@ function App({ issueKey }) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [loadingText, setLoadingText] = useState('Inserting Diagram...');
   const [errorText, setErrorText] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   const load = async () => {
     try {
@@ -170,13 +215,13 @@ function App({ issueKey }) {
       showAlert('Chart already added.');
       return;
     }
-    showLoadingAnimation();
+    showLoadingAnimation(payload.replace ? 'Updating Diagram...' : 'Inserting Diagram...');
     try {
       await remote('/forge/add-chart', {
         method: 'POST',
         body: { issueKey, chart, replace: payload.replace },
       });
-      showSuccessAndRefresh('Diagram Inserted Successfully!');
+      showSuccessAndRefresh(payload.replace ? 'Diagram Updated Successfully!' : 'Diagram Inserted Successfully!');
     } catch (e) {
       if (e.status === 400 && e.message === 'Chart already added') {
         hideLoadingAnimation();
@@ -209,8 +254,7 @@ function App({ issueKey }) {
     openModal({ mode: 'select' }, 'max', saveChart);
   };
 
-  const deleteDiagram = async (chart, e) => {
-    if (e) e.stopPropagation();
+  const deleteDiagram = async (chart) => {
     showLoadingAnimation('Deleting Diagram...');
     setState({ ...state, charts: charts.filter((c) => c.documentID !== chart.documentID) });
     try {
@@ -224,9 +268,25 @@ function App({ issueKey }) {
     }
   };
 
+  // One click on the trash icon used to delete straight away; ask first.
+  const deleteDiagramClick = (chart, e) => {
+    if (e) e.stopPropagation();
+    setPendingDelete(chart);
+  };
+
   const showOverlay = isLoading || isSuccess || Boolean(errorText);
 
   return html`
+    ${pendingDelete &&
+    html`<${ConfirmDelete}
+      chart=${pendingDelete}
+      onCancel=${() => setPendingDelete(null)}
+      onConfirm=${() => {
+        const chart = pendingDelete;
+        setPendingDelete(null);
+        deleteDiagram(chart);
+      }}
+    />`}
     <div class="header-block">
       <div class="header-left">
         ${accessToken &&
@@ -265,15 +325,15 @@ function App({ issueKey }) {
         (chart) => html`<div class="diagram-card" key=${chart.documentID}>
           <div class="card-content" onClick=${() => viewDiagramClick(chart)}>
             <${Thumbnail} chart=${chart} />
-            <div class="button-frame ${!accessToken ? 'delete-only' : ''}">
-              ${accessToken &&
-              html`<button class="edit-overlay" onClick=${(e) => editDiagramClick(chart, e)} title="Edit diagram">
+            ${accessToken &&
+            html`<div class="button-frame">
+              <button class="edit-overlay" onClick=${(e) => editDiagramClick(chart, e)} title="Edit diagram">
                 Edit
-              </button>`}
-              <button class="delete-overlay" onClick=${(e) => deleteDiagram(chart, e)} title="Delete diagram">
+              </button>
+              <button class="delete-overlay" onClick=${(e) => deleteDiagramClick(chart, e)} title="Delete diagram">
                 <img src="./trash-icon.svg" alt="Delete" />
               </button>
-            </div>
+            </div>`}
           </div>
         </div>`,
       )}
