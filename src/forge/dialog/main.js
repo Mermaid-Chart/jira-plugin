@@ -7,8 +7,15 @@ import '../../../public/css/general.css';
 import '../../../public/css/editor.css';
 import './layout.css';
 
+import './fullscreen.css';
+
 import { buildFrameUrl, interpretMessage, isMermaidOrigin } from './messages.js';
-import { loadThumbnail } from '../shared/thumbnail.js';
+import { renderFullscreen } from './fullscreen.js';
+import { loadDiagram } from '../shared/thumbnail.js';
+import { installSvgSanitizer } from '../shared/svgImage.js';
+import DOMPurify from '../shared/vendor/dompurify/purify.es.mjs';
+
+installSvgSanitizer(DOMPurify);
 
 const html = htm.bind(h);
 
@@ -72,38 +79,18 @@ function MermaidFrame({ mode, baseUrl, accessToken, image }) {
   `;
 }
 
-/** Full-size diagram image (replaces the Connect viewer dialog). */
-function DiagramView({ image }) {
-  const [src, setSrc] = useState(undefined);
-
-  useEffect(() => {
-    let url = null;
-    loadThumbnail(image?.attachmentId, {
-      requestJira,
-      createObjectURL: (blob) => URL.createObjectURL(blob),
-    })
-      .then((result) => {
-        url = result;
-        setSrc(result);
-      })
-      .catch(() => setSrc(null));
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [image?.attachmentId]);
-
-  return html`
-    <div class="dialog-shell">
-      <${DialogHeader} title=${image?.title || 'Diagram'} />
-      <div class="dialog-body">
-        ${src === undefined
-          ? html`<${Spinner} />`
-          : html`<div class="image-container">
-              <img src=${src || './no-image-placeholder.png'} alt=${image?.title || 'Diagram'} />
-            </div>`}
-      </div>
-    </div>
-  `;
+/**
+ * Full-size diagram with zoom (replaces the Connect viewer dialog). Same viewer as the Confluence
+ * zoom pop-up: it builds its own toolbar and close button, so it replaces the whole page.
+ * The page shows its spinner until the diagram has downloaded.
+ */
+function showDiagram(image) {
+  loadDiagram(image?.attachmentId, {
+    requestJira,
+    createObjectURL: (blob) => URL.createObjectURL(blob),
+  })
+    .catch(() => null)
+    .then((diagram) => renderFullscreen({ title: image?.title, diagram }));
 }
 
 /** Short message, e.g. "Chart already added." (replaces the Connect alert dialog). */
@@ -123,8 +110,6 @@ function Dialog({ modal }) {
     case 'select':
     case 'edit':
       return html`<${MermaidFrame} ...${modal} />`;
-    case 'view':
-      return html`<${DiagramView} image=${modal.image} />`;
     case 'alert':
       return html`<${Alert} message=${modal.message} />`;
     default:
@@ -133,5 +118,10 @@ function Dialog({ modal }) {
 }
 
 view.getContext().then((context) => {
-  render(html`<${Dialog} modal=${context?.extension?.modal} />`, document.getElementById('dialog-content'));
+  const modal = context?.extension?.modal;
+  if (modal?.mode === 'view') {
+    showDiagram(modal.image);
+    return;
+  }
+  render(html`<${Dialog} modal=${modal} />`, document.getElementById('dialog-content'));
 });

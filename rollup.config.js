@@ -41,5 +41,5 @@ export default [
     'public/no-image-placeholder.png',
     'public/trash-icon.svg',
   ]),
-  customUi('dialog', ['public/spinner.svg', 'public/no-image-placeholder.png']),
+  customUi('dialog', ['public/spinner.svg']),
 ];
