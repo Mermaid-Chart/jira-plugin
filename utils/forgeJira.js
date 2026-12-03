@@ -105,10 +105,14 @@ export async function saveUserToken({ apiBaseUrl, accountId, userToken }, token,
   throw jiraError('Failed to save user property token', postRes.status);
 }
 
-// The editor now sends SVG; diagrams saved before that were PNG. Look at the bytes, not a flag.
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+// The editor now sends SVG; diagrams saved before that were PNG. A PNG always starts with the
+// same 4 bytes, so anything else that contains `<svg` is SVG.
 export function detectImage(buffer) {
-  const head = Buffer.from(buffer).subarray(0, 4096).toString('utf8').trimStart();
-  if (/^(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!doctype svg[^>]*>\s*)?<svg[\s>]/i.test(head)) {
+  const bytes = Buffer.from(buffer);
+  const isPng = bytes.subarray(0, 4).equals(PNG_SIGNATURE);
+  if (!isPng && bytes.subarray(0, 4096).toString('utf8').includes('<svg')) {
     return { mimeType: 'image/svg+xml', extension: 'svg' };
   }
   return { mimeType: 'image/png', extension: 'png' };

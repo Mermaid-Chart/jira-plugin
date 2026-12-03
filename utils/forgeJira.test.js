@@ -9,6 +9,7 @@ import {
   getIssueCharts,
   setIssueCharts,
   addAttachment,
+  detectImage,
   deleteAttachment,
   base64ToBuffer,
 } from './forgeJira.js';
@@ -175,6 +176,20 @@ test('addAttachment recognises SVG that starts with an XML declaration', async (
   const { fetchImpl, calls } = fakeFetch(json([{ id: '1', content: 'c' }]));
   await addAttachment(ctx, 'ABC-1', Buffer.from('<?xml version="1.0"?>\n<svg></svg>'), fetchImpl);
   assert.equal(calls[0].init.body.get('file').name, 'ABC-1-attachment.svg');
+});
+
+test('detectImage handles a doctype internal subset, processing instructions and a byte order mark', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+  assert.equal(detectImage(Buffer.from(`<!DOCTYPE svg [<!ENTITY a "b">]>${svg}`)).extension, 'svg');
+  assert.equal(detectImage(Buffer.from(`<?xml version="1.0"?><?xml-stylesheet href="a.css"?>${svg}`)).extension, 'svg');
+  assert.equal(detectImage(Buffer.from(`\uFEFF${svg}`)).extension, 'svg');
+});
+
+test('detectImage rejects many comments quickly (no regex backtracking)', () => {
+  const start = process.hrtime.bigint();
+  assert.equal(detectImage(Buffer.from('<!-- a -->'.repeat(400) + 'x')).extension, 'png');
+  const ms = Number(process.hrtime.bigint() - start) / 1e6;
+  assert.ok(ms < 50, `took ${ms} ms`);
 });
 
 test('addAttachment keeps PNG as image/png', async () => {
