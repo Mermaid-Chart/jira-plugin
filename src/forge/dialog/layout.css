@@ -1,0 +1,107 @@
+/* Forge modal layout. Fills the modal exactly, so the modal never scrolls on its own. */
+html,
+body,
+#dialog-content {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.dialog-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dialog-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px 0 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 40px hit area around the 22px glyph. */
+.dialog-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--label-color);
+  cursor: pointer;
+}
+.dialog-close:hover {
+  background: #091e420f;
+}
+.dialog-close:focus-visible {
+  outline: 2px solid #0c66e4;
+  outline-offset: 1px;
+}
+
+.dialog-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Space between our title bar and the Mermaid Chart page's own header. */
+.dialog-body:has(> iframe.mermaid-frame) {
+  padding-top: 8px;
+}
+
+/* editor.css sizes iframes at 100vw x 100vh, which overflows once the header takes space. */
+.dialog-body iframe.mermaid-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dialog-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: white;
+}
+.dialog-loading img {
+  width: 48px;
+  height: 48px;
+}
+.dialog-loading span {
+  color: var(--label-color);
+}
+
+.dialog-small {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dialog-small p {
+  margin: 0;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
