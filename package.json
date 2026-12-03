@@ -30,8 +30,10 @@
     "nocache": "4.0.0",
     "pg": "^8.11.3",
     "pg-hstore": "^2.3.4",
-    "sqlite3": "^5.1.7",
     "uuid": "^9.0.1"
+  },
+  "optionalDependencies": {
+    "sqlite3": "^5.1.7"
   },
   "devDependencies": {
     "eslint": "^8.56.0",
