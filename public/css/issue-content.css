@@ -408,11 +408,6 @@ body {
   text-decoration: underline;
 }
 
-.button-frame.delete-only {
-  width: 32px;
-  justify-content: flex-end;
-}
-
 /* General button reset */
 button {
   cursor: pointer;
@@ -420,4 +415,123 @@ button {
   background: transparent;
   font-family: inherit;
   font-size: inherit;
+}
+
+/* Delete confirmation, styled after the Atlassian design system modal. */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(9, 30, 66, 0.54);
+  animation: confirm-fade-in 120ms ease-out;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow:
+    0 8px 12px rgba(9, 30, 66, 0.15),
+    0 0 1px rgba(9, 30, 66, 0.31);
+  animation: confirm-rise-in 160ms ease-out;
+}
+
+.confirm-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #172b4d;
+  text-wrap: balance;
+}
+
+.confirm-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #c9372c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.confirm-body {
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #44546f;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.confirm-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ads-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 32px;
+  cursor: pointer;
+  transition-property: background-color, transform;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+.ads-btn:active {
+  transform: scale(0.97);
+}
+.ads-btn:focus-visible {
+  outline: 2px solid #388bff;
+  outline-offset: 2px;
+}
+.ads-btn-subtle {
+  background: transparent;
+  color: #44546f;
+}
+.ads-btn-subtle:hover {
+  background: rgba(9, 30, 66, 0.06);
+}
+.ads-btn-danger {
+  background: #c9372c;
+  color: #ffffff;
+}
+.ads-btn-danger:hover {
+  background: #ae2e24;
+}
+
+@keyframes confirm-fade-in {
+  from { opacity: 0; }
+}
+@keyframes confirm-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-backdrop,
+  .confirm-dialog {
+    animation: none;
+  }
+  .ads-btn:active {
+    transform: none;
+  }
 }
