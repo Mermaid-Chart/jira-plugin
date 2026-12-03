@@ -1,6 +1,7 @@
 import { Buffer } from "buffer";
 import crypto from "crypto";
 import log from "./logger.js";
+import { detectImage } from "./image.js";
 
 const tokenPropertyKey = "token";
 
@@ -161,6 +162,7 @@ const getJiraIssueAttachment = async (httpClient, issueKey, attachmentId) => {
 };
 
 const setJiraIssueAttachment = async (httpClient, issueKey, fileData) => {
+  const { contentType, extension } = detectImage(fileData);
   return new Promise((resolve, reject) => {
     const requestOpt = {
       url: `/rest/api/2/issue/${issueKey}/attachments`,
@@ -174,8 +176,8 @@ const setJiraIssueAttachment = async (httpClient, issueKey, fileData) => {
         file: {
           value: fileData,
           options: {
-            filename: `${issueKey}-attachment.png`,
-            contentType: "image/x-png",
+            filename: `${issueKey}-attachment.${extension}`,
+            contentType,
           },
         },
       },
