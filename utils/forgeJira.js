@@ -105,9 +105,19 @@ export async function saveUserToken({ apiBaseUrl, accountId, userToken }, token,
   throw jiraError('Failed to save user property token', postRes.status);
 }
 
-export async function addAttachment({ apiBaseUrl, userToken }, issueKey, png, fetchImpl = fetch) {
+// The editor now sends SVG; diagrams saved before that were PNG. Look at the bytes, not a flag.
+export function detectImage(buffer) {
+  const head = Buffer.from(buffer).subarray(0, 4096).toString('utf8').trimStart();
+  if (/^(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!doctype svg[^>]*>\s*)?<svg[\s>]/i.test(head)) {
+    return { mimeType: 'image/svg+xml', extension: 'svg' };
+  }
+  return { mimeType: 'image/png', extension: 'png' };
+}
+
+export async function addAttachment({ apiBaseUrl, userToken }, issueKey, image, fetchImpl = fetch) {
+  const { mimeType, extension } = detectImage(image);
   const form = new FormData();
-  form.append('file', new Blob([png], { type: 'image/png' }), `${issueKey}-attachment.png`);
+  form.append('file', new Blob([image], { type: mimeType }), `${issueKey}-attachment.${extension}`);
 
   const res = await fetchImpl(`${apiBaseUrl}/rest/api/2/issue/${encodeURIComponent(issueKey)}/attachments`, {
     method: 'POST',

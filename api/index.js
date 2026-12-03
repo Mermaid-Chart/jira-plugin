@@ -27,7 +27,7 @@ app.use(morgan(devEnv ? 'dev' : 'combined'));
 app.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: false }));
 app.use(helmet.referrerPolicy({ policy: ['origin'] }));
 
-// add-chart carries the diagram PNG as base64. Vercel caps request bodies at about 4.5 MB.
+// add-chart carries the diagram (SVG, or PNG from older clients) as base64. Vercel caps request bodies at about 4.5 MB.
 app.use(express.json({ limit: '5mb' }));
 app.use(compression());
 app.use(nocache());

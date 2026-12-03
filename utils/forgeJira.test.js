@@ -159,6 +159,32 @@ test('addAttachment uploads the PNG as multipart and returns id and content', as
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())], [1, 2, 3]);
 });
 
+test('addAttachment uploads an SVG diagram as image/svg+xml with a .svg name', async () => {
+  const attachment = { id: '10003', content: 'https://site.atlassian.net/rest/api/2/attachment/content/10003' };
+  const { fetchImpl, calls } = fakeFetch(json([attachment]));
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
+  await addAttachment(ctx, 'ABC-1', svg, fetchImpl);
+
+  const file = calls[0].init.body.get('file');
+  assert.equal(file.name, 'ABC-1-attachment.svg');
+  assert.equal(file.type, 'image/svg+xml');
+  assert.equal(await file.text(), svg.toString());
+});
+
+test('addAttachment recognises SVG that starts with an XML declaration', async () => {
+  const { fetchImpl, calls } = fakeFetch(json([{ id: '1', content: 'c' }]));
+  await addAttachment(ctx, 'ABC-1', Buffer.from('<?xml version="1.0"?>\n<svg></svg>'), fetchImpl);
+  assert.equal(calls[0].init.body.get('file').name, 'ABC-1-attachment.svg');
+});
+
+test('addAttachment keeps PNG as image/png', async () => {
+  const { fetchImpl, calls } = fakeFetch(json([{ id: '1', content: 'c' }]));
+  await addAttachment(ctx, 'ABC-1', Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]), fetchImpl);
+  const file = calls[0].init.body.get('file');
+  assert.equal(file.name, 'ABC-1-attachment.png');
+  assert.equal(file.type, 'image/png');
+});
+
 test('addAttachment throws with the status when the upload fails', async () => {
   const { fetchImpl } = fakeFetch(json({ errorMessages: ['too large'] }, 413));
   await assert.rejects(addAttachment(ctx, 'ABC-1', Buffer.from([1]), fetchImpl), (err) => err.status === 413);
