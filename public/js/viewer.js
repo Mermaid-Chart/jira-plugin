@@ -50,7 +50,7 @@ function App() {
       <img
         src=" ${image.diagramUrl}"
         alt=""
-        style="width: 100%; max-height: 100vh; object-fit: contain;"
+        style="width: 100%; max-height: 100%; object-fit: contain;"
       />
     </div>
   `;
