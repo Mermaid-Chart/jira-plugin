@@ -126,3 +126,36 @@ iframe {
 }
 #login-button {
 }
+
+/* Banner asking legacy (Connect) users to update to the Forge version. */
+.mc-legacy-banner {
+  flex: none;
+  padding: 8px 16px;
+  background-color: #fff7d6;
+  border-bottom: 1px solid #f5cd47;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.mc-legacy-banner,
+.mc-legacy-banner * {
+  font-size: 13px;
+  color: #172b4d;
+}
+
+/* Stack the banner above the editor so the iframe fills only the space left below it. */
+.mc-legacy-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.mc-legacy-layout .ac-content {
+  flex: 1;
+  min-height: 0;
+}
+
+.mc-legacy-layout iframe {
+  display: block;
+  height: 100%;
+}
