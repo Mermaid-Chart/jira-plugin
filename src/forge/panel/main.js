@@ -13,6 +13,7 @@ import { loadThumbnail } from '../shared/thumbnail.js';
 import { startSignIn } from '../shared/login.js';
 import { createAnalytics } from '../shared/analytics.js';
 import { clearMermaidChartSession } from '../shared/clearSession.js';
+import { isReconnectRequest, reconnect } from '../shared/reconnect.js';
 
 const html = htm.bind(h);
 
@@ -119,6 +120,7 @@ function App({ issueKey }) {
       window.MC_BASE_URL = data.MC_BASE_URL;
       setState(data);
       setLoadError('');
+      return data;
     } catch (e) {
       setLoadError('Could not load Mermaid diagrams. Please reload the page.');
     }
@@ -194,14 +196,35 @@ function App({ issueKey }) {
     }
   };
 
-  const openModal = (context, size = 'max', onClose) => {
+  const openModal = (context, size = 'max', onClose, panel = state) => {
     new Modal({
       resource: 'dialog',
       size,
-      context: { baseUrl: state.MC_BASE_URL, accessToken, ...context },
+      context: { baseUrl: panel.MC_BASE_URL, accessToken: panel.mcAccessToken, ...context },
       onClose,
     }).open();
   };
+
+  // The Edit or Add window showed Mermaid Chart's expired sign-in page and its button was clicked:
+  // clear the token, sign in again, then reopen the same window with the new token.
+  const reconnectAndReopen = async (context) => {
+    showLoadingAnimation('Reconnecting...');
+    try {
+      await reconnect({
+        remote: (path, options) => remote(path, options),
+        clearSession: () => clearMermaidChartSession(state.MC_BASE_URL),
+        load,
+        signIn: (options) =>
+          startSignIn({ ...options, openUrl: (url) => router.open(url), remote: (path) => remote(path) }),
+        reopen: (panel) => openModal(context, 'max', onDialogClose(context), panel),
+      });
+    } finally {
+      hideLoadingAnimation();
+    }
+  };
+
+  const onDialogClose = (context) => (payload) =>
+    isReconnectRequest(payload) ? reconnectAndReopen(context) : saveChart(payload);
 
   const showAlert = (message) => openModal({ mode: 'alert', message }, 'small');
 
@@ -243,7 +266,8 @@ function App({ issueKey }) {
       return;
     }
     analytics.trackPluginDiagramEdit();
-    openModal({ mode: 'edit', image: chart }, 'max', saveChart);
+    const context = { mode: 'edit', image: chart };
+    openModal(context, 'max', onDialogClose(context));
   };
 
   const addChartClick = () => {
@@ -251,7 +275,8 @@ function App({ issueKey }) {
       connectToMermaidClick();
       return;
     }
-    openModal({ mode: 'select' }, 'max', saveChart);
+    const context = { mode: 'select' };
+    openModal(context, 'max', onDialogClose(context));
   };
 
   const deleteDiagram = async (chart) => {
