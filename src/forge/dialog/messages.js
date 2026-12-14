@@ -18,7 +18,8 @@ export function isMermaidOrigin(origin, baseUrl) {
 
 /**
  * What a message from the Mermaid Chart iframe asks the dialog to do (same messages as Connect:
- * plugin.js posts `{action: 'save', data}`; the Jira back button posts `mermaid-chart-jira-back`).
+ * plugin.js posts `{action: 'save', data}` and, from the expired sign-in page, `{action: 'logout'}`;
+ * the Jira back button posts `mermaid-chart-jira-back`).
  */
 export function interpretMessage(data) {
   if (!data || typeof data !== 'object') {
@@ -30,7 +31,11 @@ export function interpretMessage(data) {
   if (data.action === 'save' && data.data && typeof data.data === 'object') {
     return { type: 'save', chart: data.data };
   }
-  // 'cancel' did nothing in the Connect dialogs, and 'logout' called an undefined handler.
+  // Mermaid Chart's expired sign-in page (/oauth/error) posts 'logout' from its reconnect button.
+  if (data.action === 'logout') {
+    return { type: 'reconnect' };
+  }
+  // 'cancel' did nothing in the Connect dialogs.
   return { type: 'ignore' };
 }
 

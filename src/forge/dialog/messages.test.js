@@ -25,8 +25,13 @@ test('the back button from the Mermaid Chart page closes the dialog', () => {
   assert.deepEqual(interpretMessage({ type: 'mermaid-chart-jira-back', action: 'navigateBack' }), { type: 'back' });
 });
 
-test('cancel, logout and anything unknown are ignored, as in the Connect version', () => {
-  for (const data of [{ action: 'cancel' }, { action: 'logout' }, { action: 'save' }, { foo: 1 }, 'text', null, undefined]) {
+test('the reconnect button on the expired sign-in page asks the panel to sign in again', () => {
+  // Mermaid Chart's /oauth/error page posts this from either plugin.js (MC.invalidateToken or CP.invalidateToken).
+  assert.deepEqual(interpretMessage({ action: 'logout' }), { type: 'reconnect' });
+});
+
+test('cancel and anything unknown are ignored, as in the Connect version', () => {
+  for (const data of [{ action: 'cancel' }, { action: 'save' }, { foo: 1 }, 'text', null, undefined]) {
     assert.deepEqual(interpretMessage(data), { type: 'ignore' }, JSON.stringify(data));
   }
 });

@@ -12,6 +12,7 @@ import './fullscreen.css';
 import { buildFrameUrl, interpretMessage, isMermaidOrigin } from './messages.js';
 import { renderFullscreen } from './fullscreen.js';
 import { loadDiagram } from '../shared/thumbnail.js';
+import { RECONNECT_REQUEST } from '../shared/reconnect.js';
 import { installSvgSanitizer } from '../shared/svgImage.js';
 import DOMPurify from '../shared/vendor/dompurify/purify.es.mjs';
 
@@ -54,6 +55,9 @@ function MermaidFrame({ mode, baseUrl, accessToken, image }) {
         view.close({ chart: message.chart, replace: mode === 'edit' });
       } else if (message.type === 'back') {
         view.close();
+      } else if (message.type === 'reconnect') {
+        // The panel signs in again and reopens this dialog (see shared/reconnect.js).
+        view.close(RECONNECT_REQUEST);
       }
     };
     window.addEventListener('message', onMessage);
