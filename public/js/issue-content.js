@@ -2,6 +2,7 @@ import { h, render, Fragment } from "https://esm.sh/preact";
 import { useState } from "https://esm.sh/preact/hooks";
 import htm from "https://esm.sh/htm";
 import analytics from "./analytics.js";
+import { isReconnectRequest } from "./reconnect.js";
 
 const html = htm.bind(h);
 let timeout;
@@ -167,6 +168,11 @@ function App() {
   };
 
   window.AP.events.on("dialog.close", async (data) => {
+    // The dialog showed the expired sign-in page and cleared the token: reload to show "Connect to Mermaid".
+    if (isReconnectRequest(data)) {
+      window.location.reload();
+      return;
+    }
     if (data && data.chart) {
       data.chart.diagramCode = "";
       // data.chart.diagramImage = "";

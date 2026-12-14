@@ -1,6 +1,7 @@
 import { h, render } from "https://esm.sh/preact";
 import { useEffect, useRef, useState } from "https://esm.sh/preact/hooks";
 import htm from "https://esm.sh/htm";
+import { clearTokenAndClose } from "./reconnect.js";
 const html = htm.bind(h);
 
 function App() {
@@ -33,7 +34,11 @@ function App() {
           break;
 
         case "logout":
-          onLogout();
+          clearTokenAndClose({
+            jwt: JWTToken,
+            fetchImpl: fetch,
+            close: (data) => AP.dialog.close(data),
+          });
           break;
 
         case "save":
